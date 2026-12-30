@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090812">
+  <title>Для тебя ❤️</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --pink:#ff8fca; --muted:#c9bfd5; }
+    * { box-sizing:border-box }
+    body {
+      margin:0; min-height:100vh; overflow:hidden; color:#fff;
+      font-family: Georgia, "Times New Roman", serif;
+      background: radial-gradient(ellipse at 50% 35%, #24172c 0%, #100d1b 48%, #07070d 100%);
+    }
+    #particles { position:fixed; inset:0; width:100%; height:100%; z-index:0; }
+    main {
+      position:relative; z-index:1; min-height:100svh; width:min(100%,560px);
+      margin:auto; padding: max(34px, env(safe-area-inset-top)) 24px max(26px, env(safe-area-inset-bottom));
+      display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    }
+    .screen { display:none; width:100%; animation: appear 900ms ease both; }
+    .screen.active { display:flex; flex-direction:column; align-items:center; gap:20px; }
+    h1 { font-size:clamp(34px,9vw,54px); font-weight:normal; margin:0; color:#ffe4f2; text-shadow:0 0 25px #e96dbb66; }
+    p { max-width:440px; font-size:clamp(17px,4.6vw,21px); line-height:1.55; color:#e4dbe9; margin:0; white-space:pre-line; }
+    .small { color:#b9aabd; font:13px/1.5 system-ui,sans-serif; }
+    button {
+      border:1px solid #e8a4d777; color:#fff; font:600 16px system-ui,sans-serif;
+      letter-spacing:.2px; padding:15px 28px; min-width:190px; border-radius:999px;
+      background:linear-gradient(135deg,#a84f91,#704b91); box-shadow:0 8px 35px #d75caa35;
+      cursor:pointer; transition:transform .2s, filter .2s;
+    }
+    button:active { transform:scale(.97); filter:brightness(1.15); }
+    .heart-stage { height: min(42vh,330px); width:100%; position:relative; }
+    .bouquet-stage { height:min(58vh,470px); width:100%; position:relative; }
+    .final-title { font-size:clamp(27px,7vw,40px); }
+    .fade { animation: appear 1.2s ease both; }
+    @keyframes appear { from {opacity:0; transform:translateY(12px)} to {opacity:1;transform:none} }
+    @media (prefers-reduced-motion: reduce) { *,*:before,*:after {animation-duration:.01ms!important;transition-duration:.01ms!important} }
+  </style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<main>
+  <section class="screen active" id="s1">
+    <div class="small">НЕБОЛЬШОЙ СЮРПРИЗ ДЛЯ ТЕБЯ</div>
+    <h1>Моя хорошая ❤️</h1>
+    <p id="greeting">Я хочу подарить тебе несколько минут тепла и напомнить, как много ты для меня значишь.</p>
+    <button id="to2">Продолжить</button>
+  </section>
+
+  <section class="screen" id="s2">
+    <h1>Люблю тебя</h1>
+    <div class="heart-stage" aria-label="Анимированное сердце"></div>
+    <p class="small">И это чувство — настоящее.</p>
+    <button id="to3">Продолжить</button>
+  </section>
+
+  <section class="screen" id="s3">
+    <h1 class="final-title">Это тебе 🌷</h1>
+    <div class="bouquet-stage" aria-label="Анимированный букет цветов"></div>
+    <p id="ending">Пусть эти цветы напомнят тебе, что ты заслуживаешь самого прекрасного.</p>
+    <button id="again">Посмотреть ещё раз</button>
+  </section>
+</main>
+<script>
+  // Измени эти тексты под себя.
+  const GREETING = "Я хочу подарить тебе несколько минут тепла и напомнить, как много ты для меня значишь.";
+  const ENDING = "Пусть эти цветы напомнят тебе, что ты заслуживаешь самого прекрасного.";
+  document.querySelector("#greeting").textContent = GREETING;
+  document.querySelector("#ending").textContent = ENDING;
+
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const canvas = document.querySelector("#particles");
+  const ctx = canvas.getContext("2d");
+  let W=0,H=0,dpr=1, particles=[], mode="idle", started=0;
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+    canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener("resize",resize); resize();
+
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function heartPoints(count){
+    const pts=[];
+    for(let i=0;i<count;i++){
+      const t=Math.random()*Math.PI*2, r=Math.sqrt(Math.random());
+      const x=16*Math.pow(Math.sin(t),3);
+      const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+      pts.push({x:W/2+x*r*9,y:H*.47-y*r*9});
+    } return pts;
+  }
+  function flowerPoints(cx,cy,scale,count,petals=7){
+    const pts=[];
+    for(let i=0;i<count;i++){
+      const t=Math.random()*Math.PI*2, r=Math.sqrt(Math.random());
+      const rose=0.56+0.44*Math.cos(petals*t);
+      pts.push({x:cx+Math.cos(t)*scale*rose*r,y:cy+Math.sin(t)*scale*rose*r});
+    } return pts;
+  }
+  function bouquetPoints(count){
+    const pts=[], baseY=H*.82, center=W/2;
+    // Стебли и листья
+    for(let i=0;i<count*.28;i++){
+      const stem=(Math.random()*5|0)-2;
+      const y=rand(H*.48,baseY);
+      pts.push({x:center+stem*rand(5,13)+(baseY-y)*rand(-.10,.10),y,green:true});
+    }
+    for(let i=0;i<count*.13;i++){
+      const side=Math.random()<.5?-1:1, y=rand(H*.61,H*.82);
+      pts.push({x:center+side*rand(15,85),y:y+side*rand(-8,8),green:true});
+    }
+    // Пять крупных цветков
+    const flowers=[
+      [center-75,H*.40,43,7],[center-35,H*.29,47,8],
+      [center+22,H*.32,48,7],[center+72,H*.42,40,8],
+      [center,H*.43,44,7]
+    ];
+    for(const [x,y,s,p] of flowers){
+      const arr=flowerPoints(x,y,s,Math.floor(count*.105),p);
+      for(const q of arr) pts.push({...q,green:false});
+      for(let j=0;j<35;j++) pts.push({x:x+rand(-7,7),y:y+rand(-7,7),green:false,gold:true});
+    }
+    return pts;
+  }
+  function setShape(points,colorMode){
+    particles=points.map(p=>({x:rand(W/2-20,W/2+20),y:rand(H*.45,H*.55),tx:p.x,ty:p.y,
+      vx:0,vy:0,size:rand(1,2.7),green:p.green,gold:p.gold,phase:rand(0,7)}));
+    mode=colorMode; started=performance.now();
+  }
+  function scatter(){
+    particles=Array.from({length:850},()=>({x:rand(0,W),y:rand(0,H),tx:rand(0,W),ty:rand(0,H),size:rand(.5,2),phase:rand(0,7)}));
+    mode="idle";
+  }
+  function animate(now){
+    ctx.clearRect(0,0,W,H);
+    for(const p of particles){
+      if(mode!=="idle"){
+        const dx=p.tx-p.x,dy=p.ty-p.y;
+        p.vx=(p.vx+dx*.012)*.88; p.vy=(p.vy+dy*.012)*.88;
+        p.x+=p.vx; p.y+=p.vy;
+      } else { p.x+=Math.sin(now*.0003+p.phase)*.12; p.y+=Math.cos(now*.0004+p.phase)*.12; }
+      const pulse=1+Math.sin(now*.002+p.phase)*.22;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size*pulse,0,Math.PI*2);
+      ctx.fillStyle=p.green?"rgba(111,210,151,.9)":p.gold?"rgba(255,215,142,.95)":
+        (mode==="heart"?"rgba(255,135,190,.9)":"rgba(255,205,225,.88)");
+      ctx.shadowBlur=mode==="idle"?0:9; ctx.shadowColor=p.green?"#6ed99c":"#ff9bce"; ctx.fill();
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+  function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.querySelector(id).classList.add("active"); }
+  document.querySelector("#to2").onclick=()=>{show("#s2");setShape(heartPoints(1100),"heart");};
+  document.querySelector("#to3").onclick=()=>{show("#s3");setShape(bouquetPoints(1500),"bouquet");};
+  document.querySelector("#again").onclick=()=>{show("#s1");scatter();};
+  scatter();
+</script>
+</body>
+</html>
